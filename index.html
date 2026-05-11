@@ -174,6 +174,12 @@
     .empty-state{text-align:center;padding:40px 20px;color:var(--muted)}
     .empty-state .empty-icon{font-size:48px;margin-bottom:12px}
     .empty-state p{font-size:13px;line-height:1.6}
+
+    /* Step indicator */
+    .step-indicator{display:flex;gap:8px;margin-bottom:20px}
+    .step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s;flex-shrink:0}
+    .step-dot.active{background:var(--accent);width:24px;border-radius:4px}
+    .step-dot.done{background:var(--accent3)}
   </style>
 </head>
 <body>
@@ -182,25 +188,55 @@
 <div id="setupScreen">
   <div class="setup-logo">tiny<span>bloom</span></div>
   <div class="setup-subtitle">Your shared baby tracker</div>
-  <div class="setup-card">
-    <h2>Welcome 👋</h2>
-    <p>Create a household to share logs with your partner in real-time, or use locally without sharing.</p>
-    <div class="form-row"><label>Your Name</label><input type="text" id="setupName" placeholder="e.g. Mum / Dad / Sarah" /></div>
-    <div class="form-row"><label>Baby's Name</label><input type="text" id="setupBabyName" placeholder="e.g. Lily" /></div>
-    <div class="form-row"><label>Baby's Date of Birth</label><input type="date" id="setupDOB" /></div>
-    <button class="btn" onclick="createHousehold()" style="margin-bottom:10px">Create New Household ✨</button>
-    <div class="setup-divider"><hr/><span>already have a code?</span><hr/></div>
-    <div class="form-row"><label>Household Code</label><input type="text" id="joinCode" placeholder="e.g. LILY-2847" style="text-transform:uppercase;letter-spacing:2px"/></div>
-    <button class="btn secondary" onclick="joinHousehold()">Join Partner's Household</button>
-    <div class="config-toggle" onclick="toggleSbConfig()">⚙️ Configure Supabase (needed for sync)</div>
-    <div id="sbConfigPanel" style="display:none;margin-top:14px">
-      <div class="form-row"><label>Supabase Project URL</label><input type="text" id="sbUrlInput" placeholder="https://xxxx.supabase.co"/></div>
-      <div class="form-row"><label>Supabase Anon Key</label><input type="text" id="sbKeyInput" placeholder="eyJh..."/></div>
-      <button class="btn secondary" onclick="saveSbConfig()" style="margin-bottom:8px">Save Config</button>
+
+  <!-- STEP 1: Supabase -->
+  <div class="setup-card" id="setupStep1">
+    <div class="step-indicator"><span class="step-dot active"></span><span class="step-dot"></span><span class="step-dot"></span></div>
+    <h2>Step 1 — Connect Supabase</h2>
+    <p>Supabase lets you and your partner share logs in real-time. It's free and takes 5 minutes to set up.</p>
+    <div class="form-row">
+      <label>Supabase Project URL</label>
+      <input type="text" id="sbUrlInput" placeholder="https://xxxx.supabase.co" autocapitalize="none" autocorrect="off"/>
     </div>
-    <div class="supabase-note">Sync needs a free <a href="https://supabase.com" target="_blank">Supabase</a> project. See README for SQL setup.</div>
-    <div class="setup-divider"><hr/><span>or</span><hr/></div>
-    <button class="btn secondary" onclick="skipLocal()">Use Locally (no sync)</button>
+    <div class="form-row">
+      <label>Supabase Anon Key</label>
+      <input type="text" id="sbKeyInput" placeholder="eyJhbGci..." autocapitalize="none" autocorrect="off"/>
+    </div>
+    <div id="sbTestResult" style="display:none;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;line-height:1.5;"></div>
+    <button class="btn" id="sbTestBtn" onclick="testAndSaveSupabase()" style="margin-bottom:10px">Test Connection &amp; Continue →</button>
+    <div class="setup-divider"><hr/><span>no sync needed?</span><hr/></div>
+    <button class="btn secondary" onclick="skipLocal()">Use Locally (no partner sharing)</button>
+    <div class="supabase-note">
+      Get your keys at <a href="https://supabase.com/dashboard" target="_blank">supabase.com</a> → Settings → API.<br/>
+      See <strong>README.md</strong> for the SQL setup steps.
+    </div>
+  </div>
+
+  <!-- STEP 2: Profile -->
+  <div class="setup-card" id="setupStep2" style="display:none">
+    <div class="step-indicator"><span class="step-dot done"></span><span class="step-dot active"></span><span class="step-dot"></span></div>
+    <h2>Step 2 — Your Details</h2>
+    <p>Tell us about you and your baby.</p>
+    <div class="form-row"><label>Your Name</label><input type="text" id="setupName" placeholder="e.g. Mum / Dad / Sarah"/></div>
+    <div class="form-row"><label>Baby's Name</label><input type="text" id="setupBabyName" placeholder="e.g. Lily"/></div>
+    <div class="form-row"><label>Baby's Date of Birth</label><input type="date" id="setupDOB"/></div>
+    <button class="btn" onclick="goToStep3()" style="margin-bottom:10px">Continue →</button>
+    <button class="btn secondary" onclick="goToStep(1)">← Back</button>
+  </div>
+
+  <!-- STEP 3: Create or Join -->
+  <div class="setup-card" id="setupStep3" style="display:none">
+    <div class="step-indicator"><span class="step-dot done"></span><span class="step-dot done"></span><span class="step-dot active"></span></div>
+    <h2>Step 3 — Household</h2>
+    <p>Create a new household or join your partner's existing one.</p>
+    <button class="btn" onclick="createHousehold()" style="margin-bottom:10px">✨ Create New Household</button>
+    <div class="setup-divider"><hr/><span>partner already set up?</span><hr/></div>
+    <div class="form-row">
+      <label>Household Code</label>
+      <input type="text" id="joinCode" placeholder="e.g. LILY-2847" style="text-transform:uppercase;letter-spacing:2px"/>
+    </div>
+    <button class="btn secondary" onclick="joinHousehold()" style="margin-bottom:10px">Join Partner's Household</button>
+    <button class="btn secondary" onclick="goToStep(2)">← Back</button>
   </div>
 </div>
 
@@ -242,7 +278,7 @@
     <div class="quick-grid">
       <button class="quick-btn feed" onclick="openFeedModal()"><span class="qicon">🍼</span><span class="qlabel">Feed</span><span class="qsub" id="lastFeedTime">—</span></button>
       <button class="quick-btn sleep" id="sleepQuickBtn" onclick="toggleSleep()"><span class="qicon">🌙</span><span class="qlabel" id="sleepBtnLabel">Sleep</span><span class="qsub" id="lastSleepTime">—</span></button>
-      <button class="quick-btn diaper" onclick="openDiaperModal()"><span class="qicon">💩</span><span class="qlabel">Diaper</span><span class="qsub" id="lastDiaperTime">—</span></button>
+      <button class="quick-btn diaper" onclick="openDiaperModal()"><span class="qicon">🩺</span><span class="qlabel">Diaper</span><span class="qsub" id="lastDiaperTime">—</span></button>
       <button class="quick-btn growth" onclick="openGrowthModal()"><span class="qicon">📏</span><span class="qlabel">Growth</span><span class="qsub">Log weight</span></button>
     </div>
 
@@ -251,7 +287,7 @@
       <div class="stats-grid">
         <div class="stat-box"><div class="stat-val" id="statFeeds">0</div><div class="stat-label">🍼 Feeds</div></div>
         <div class="stat-box"><div class="stat-val" id="statSleep">0h</div><div class="stat-label">🌙 Sleep</div></div>
-        <div class="stat-box"><div class="stat-val" id="statDiapers">0</div><div class="stat-label">💩 Diapers</div></div>
+        <div class="stat-box"><div class="stat-val" id="statDiapers">0</div><div class="stat-label">🩺 Diapers</div></div>
         <div class="stat-box"><div class="stat-val" id="statAwake">—</div><div class="stat-label">☀️ Awake since</div></div>
       </div>
     </div>
@@ -274,7 +310,7 @@
         <option value="all">All activities</option>
         <option value="feed">🍼 Feeds</option>
         <option value="sleep">🌙 Sleep</option>
-        <option value="diaper">💩 Diapers</option>
+        <option value="diaper">🩺 Diapers</option>
         <option value="growth">📏 Growth</option>
       </select>
     </div>
@@ -371,7 +407,7 @@
 <div class="modal-overlay" id="diaperModal" onclick="closeModalOutside(event,'diaperModal')">
   <div class="modal">
     <div class="modal-handle"></div>
-    <div class="modal-title" id="diaperModalTitle">💩 Log Diaper</div>
+    <div class="modal-title" id="diaperModalTitle">🩺 Log Diaper</div>
     <input type="hidden" id="editDiaperId"/>
     <div class="form-row"><label>Type</label>
       <select id="diaperType"><option value="wet">Wet</option><option value="dirty">Dirty (poo)</option><option value="both">Both</option><option value="dry">Dry</option></select>
@@ -578,17 +614,60 @@ function skipLocal(){
   localStorage.setItem(HKEY,householdId); localStorage.setItem(UKEY,userName); saveProfile_();
   setSyncUI('local'); launch();
 }
-function toggleSbConfig(){
-  const p=document.getElementById('sbConfigPanel');
-  p.style.display=p.style.display==='none'?'block':'none';
-  if(sbUrl) document.getElementById('sbUrlInput').value=sbUrl;
-  if(sbKey) document.getElementById('sbKeyInput').value=sbKey;
+function goToStep(n){
+  [1,2,3].forEach(i=>{
+    const el=document.getElementById('setupStep'+i);
+    if(el) el.style.display=(i===n)?'block':'none';
+  });
 }
-function saveSbConfig(){
-  sbUrl=document.getElementById('sbUrlInput').value.trim().replace(/\/$/,'');
-  sbKey=document.getElementById('sbKeyInput').value.trim();
-  localStorage.setItem(SB_URL_KEY,sbUrl); localStorage.setItem(SB_KEY_KEY,sbKey);
-  showToast('Supabase config saved ✅');
+function goToStep3(){
+  const name=document.getElementById('setupName').value.trim();
+  const baby=document.getElementById('setupBabyName').value.trim();
+  if(!name){showSetupError('Please enter your name.');return;}
+  if(!baby){showSetupError('Please enter your baby\'s name.');return;}
+  goToStep(3);
+}
+function showSetupError(msg){
+  const el=document.getElementById('sbTestResult');
+  if(el){el.style.display='block';el.style.background='rgba(255,128,128,.12)';el.style.border='1px solid rgba(255,128,128,.3)';el.style.color='var(--danger)';el.textContent=msg;}
+}
+async function testAndSaveSupabase(){
+  const url=document.getElementById('sbUrlInput').value.trim().replace(/\/$/,'');
+  const key=document.getElementById('sbKeyInput').value.trim();
+  const resultEl=document.getElementById('sbTestResult');
+  const btn=document.getElementById('sbTestBtn');
+  if(!url||!key){
+    resultEl.style.display='block';
+    resultEl.style.background='rgba(255,128,128,.12)';
+    resultEl.style.border='1px solid rgba(255,128,128,.3)';
+    resultEl.style.color='var(--danger)';
+    resultEl.textContent='Please enter both the Project URL and Anon Key.';
+    return;
+  }
+  btn.textContent='Testing…';btn.disabled=true;
+  try{
+    const r=await fetch(url+'/rest/v1/households?limit=1',{headers:{'apikey':key,'Authorization':'Bearer '+key}});
+    if(r.ok||r.status===406){
+      // 406 means table not found but connection works — still a success
+      sbUrl=url;sbKey=key;
+      localStorage.setItem(SB_URL_KEY,sbUrl);localStorage.setItem(SB_KEY_KEY,sbKey);
+      resultEl.style.display='block';
+      resultEl.style.background='rgba(184,255,216,.1)';
+      resultEl.style.border='1px solid rgba(184,255,216,.3)';
+      resultEl.style.color='var(--accent3)';
+      resultEl.innerHTML='✅ Connected! If you see a 406 error, run the SQL from README.md first.<br>Moving to next step…';
+      setTimeout(()=>goToStep(2),1400);
+    } else {
+      throw new Error('HTTP '+r.status);
+    }
+  } catch(e){
+    resultEl.style.display='block';
+    resultEl.style.background='rgba(255,128,128,.12)';
+    resultEl.style.border='1px solid rgba(255,128,128,.3)';
+    resultEl.style.color='var(--danger)';
+    resultEl.innerHTML='❌ Could not connect. Check your URL and key — make sure there are no extra spaces or line breaks.';
+  }
+  btn.textContent='Test Connection & Continue →';btn.disabled=false;
 }
 
 function launch(){
@@ -603,6 +682,8 @@ function launch(){
 function init(){
   sbUrl=localStorage.getItem(SB_URL_KEY)||'';
   sbKey=localStorage.getItem(SB_KEY_KEY)||'';
+  if(sbUrl) { const el=document.getElementById('sbUrlInput'); if(el) el.value=sbUrl; }
+  if(sbKey) { const el=document.getElementById('sbKeyInput'); if(el) el.value=sbKey; }
   if(householdId){
     document.getElementById('setupScreen').style.display='none';
     launch();
@@ -727,7 +808,7 @@ async function saveSleepEdit(){
 
 // ── DIAPER ────────────────────────────────────────────
 function openDiaperModal(editId=null){
-  document.getElementById('diaperModalTitle').textContent=editId?'✏️ Edit Diaper':'💩 Log Diaper';
+  document.getElementById('diaperModalTitle').textContent=editId?'✏️ Edit Diaper':'🩺 Log Diaper';
   document.getElementById('editDiaperId').value=editId||'';
   if(editId){const l=logs.find(x=>x.id==editId);if(l){document.getElementById('diaperType').value=l.diaperType;document.getElementById('diaperNote').value=l.note||'';document.getElementById('diaperTime').value=toLocal(l.time);}}
   else{document.getElementById('diaperNote').value='';document.getElementById('diaperTime').value=nowLocal();}
@@ -738,7 +819,7 @@ async function saveDiaper(){
   const entry={id:eid?Number(eid):Date.now(),type:'diaper',diaperType:document.getElementById('diaperType').value,note:document.getElementById('diaperNote').value,time:document.getElementById('diaperTime').value||new Date().toISOString(),loggedBy:userName};
   if(eid){const i=logs.findIndex(x=>x.id==eid);if(i>-1)logs[i]=entry;await patch(entry);}
   else{logs.unshift(entry);await push(entry);}
-  saveLogs();closeModal('diaperModal');updateStats();renderRecentLog();showToast(eid?'✏️ Diaper updated':'💩 Diaper logged!');
+  saveLogs();closeModal('diaperModal');updateStats();renderRecentLog();showToast(eid?'✏️ Diaper updated':'🩺 Diaper logged!');
 }
 
 // ── GROWTH ────────────────────────────────────────────
@@ -835,7 +916,7 @@ function updateStats(){
 }
 
 // ── RENDER LOGS ───────────────────────────────────────
-function logIcon(l){return{feed:'🍼',sleep:'🌙',diaper:'💩',growth:'📏'}[l.type]||'📌';}
+function logIcon(l){return{feed:'🍼',sleep:'🌙',diaper:'🩺',growth:'📏'}[l.type]||'📌';}
 function logTitle(l){
   if(l.type==='feed')return l.feedType.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
   if(l.type==='sleep')return'Sleep — '+fmtDur(l.durationMin||0);
