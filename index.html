@@ -180,6 +180,31 @@
     .step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s;flex-shrink:0}
     .step-dot.active{background:var(--accent);width:24px;border-radius:4px}
     .step-dot.done{background:var(--accent3)}
+
+    /* Dashboard */
+    .date-nav{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin-bottom:14px}
+    .date-nav-btn{background:none;border:none;color:var(--accent);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:8px;transition:all .15s}
+    .date-nav-btn:active{background:rgba(201,184,255,.15)}
+    .date-label{font-size:14px;font-weight:600;color:var(--text);cursor:pointer}
+    .date-input-hidden{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+    .insight-row{display:flex;gap:10px;margin-bottom:10px}
+    .insight-box{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center}
+    .insight-val{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:4px}
+    .insight-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;line-height:1.4}
+    .bar-chart{margin-top:10px}
+    .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+    .bar-row-label{font-size:11px;color:var(--muted);width:90px;flex-shrink:0;text-align:right}
+    .bar-track{flex:1;background:var(--surface2);border-radius:20px;height:10px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:20px;transition:width .6s ease}
+    .bar-val{font-size:11px;color:var(--muted);width:36px;flex-shrink:0}
+    .trend-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+    .trend-row::-webkit-scrollbar{display:none}
+    .trend-day{flex-shrink:0;width:44px;text-align:center}
+    .trend-day-label{font-size:9px;color:var(--muted);margin-bottom:4px}
+    .trend-bar-wrap{height:50px;display:flex;align-items:flex-end;justify-content:center}
+    .trend-bar{width:24px;border-radius:4px 4px 0 0;min-height:3px;transition:height .4s ease}
+    .trend-day-val{font-size:9px;color:var(--muted);margin-top:3px}
+    .section-divider{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:18px 0 10px}
   </style>
 </head>
 <body>
@@ -274,6 +299,14 @@
       <div class="alert-body"><div class="alert-tag">Sleep Tip</div><div class="alert-text" id="alertInfoText"></div></div>
     </div>
 
+    <!-- Date navigator -->
+    <div class="date-nav" id="homeDateNav">
+      <button class="date-nav-btn" onclick="shiftDay(-1)">‹</button>
+      <span class="date-label" id="homeDateLabel" onclick="document.getElementById('homeDatePicker').showPicker()">Today</span>
+      <input type="date" id="homeDatePicker" class="date-input-hidden" onchange="pickDate(this.value)"/>
+      <button class="date-nav-btn" onclick="shiftDay(1)" id="homeDateNext">›</button>
+    </div>
+
     <p class="card-title">Quick Log</p>
     <div class="quick-grid">
       <button class="quick-btn feed" onclick="openFeedModal()"><span class="qicon">🍼</span><span class="qlabel">Feed</span><span class="qsub" id="lastFeedTime">—</span></button>
@@ -304,8 +337,17 @@
       <div class="section-title">All Logs</div>
       <div class="badge" id="totalCount">0 entries</div>
     </div>
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="shiftDay(-1)">‹</button>
+      <span class="date-label" id="logDateLabel" onclick="document.getElementById('logDatePicker').showPicker()">Today</span>
+      <input type="date" id="logDatePicker" class="date-input-hidden" onchange="pickDate(this.value)"/>
+      <button class="date-nav-btn" onclick="shiftDay(1)" id="logDateNext">›</button>
+    </div>
+    <!-- Daily summary -->
+    <div id="dailySummary"></div>
+
     <div class="card" style="margin-bottom:14px">
-      <label>Filter</label>
+      <label>Filter by type</label>
       <select id="filterType" onchange="renderAllLogs()">
         <option value="all">All activities</option>
         <option value="feed">🍼 Feeds</option>
@@ -315,6 +357,36 @@
       </select>
     </div>
     <div id="allLogs"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page" id="page-dash">
+    <div class="section-title" style="margin-bottom:16px">Insights 📊</div>
+
+    <!-- Period selector -->
+    <div class="card" style="padding:14px 16px;margin-bottom:14px">
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button class="age-chip active" id="dashRange7" onclick="setDashPreset(7,this)">7 days</button>
+        <button class="age-chip" id="dashRange14" onclick="setDashPreset(14,this)">14 days</button>
+        <button class="age-chip" id="dashRange30" onclick="setDashPreset(30,this)">30 days</button>
+        <button class="age-chip" id="dashRangeCustom" onclick="toggleDashCustom()">Custom</button>
+      </div>
+      <div id="dashCustomRange" style="display:none;display:none">
+        <div style="display:flex;gap:8px;align-items:center">
+          <div style="flex:1">
+            <label style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px">From</label>
+            <input type="date" id="dashFrom" onchange="applyCustomRange()" style="padding:9px 12px;font-size:13px"/>
+          </div>
+          <div style="color:var(--muted);margin-top:18px">→</div>
+          <div style="flex:1">
+            <label style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px">To</label>
+            <input type="date" id="dashTo" onchange="applyCustomRange()" style="padding:9px 12px;font-size:13px"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dashContent"></div>
   </div>
 
   <!-- SLEEP GUIDE -->
@@ -380,6 +452,7 @@
 <nav>
   <button class="nav-btn active" onclick="showPage('home',this)"><span class="icon">🏠</span>Home</button>
   <button class="nav-btn" onclick="showPage('log',this)"><span class="icon">📋</span>Logs</button>
+  <button class="nav-btn" onclick="showPage('dash',this)"><span class="icon">📊</span>Insights</button>
   <button class="nav-btn" onclick="showPage('sleep',this)"><span class="icon">🌙</span>Guide</button>
   <button class="nav-btn" onclick="showPage('settings',this)"><span class="icon">⚙️</span>Settings</button>
 </nav>
@@ -391,15 +464,27 @@
     <div class="modal-title" id="feedModalTitle">🍼 Log Feed</div>
     <input type="hidden" id="editFeedId"/>
     <div class="form-row"><label>Feed Type</label>
-      <select id="feedType">
-        <option value="breast-left">Breast — Left</option><option value="breast-right">Breast — Right</option>
-        <option value="breast-both">Breast — Both</option><option value="bottle-breast">Bottle — Breast Milk</option>
-        <option value="bottle-formula">Bottle — Formula</option><option value="solid">Solid Food</option>
+      <select id="feedType" onchange="onFeedTypeChange()">
+        <option value="breast-left">Breast — Left</option>
+        <option value="breast-right">Breast — Right</option>
+        <option value="breast-both">Breast — Both</option>
+        <option value="bottle-breast">Bottle — Breast Milk</option>
+        <option value="bottle-formula">Bottle — Formula</option>
+        <option value="solid">Solid Food</option>
       </select>
     </div>
-    <div class="form-row"><label>Amount / Duration</label><input type="text" id="feedAmount" placeholder="e.g. 120ml or 15 mins"/></div>
+    <!-- Breast fields: duration in minutes -->
+    <div class="form-row" id="fieldBreastMin">
+      <label>Duration (minutes)</label>
+      <input type="number" id="feedMinutes" placeholder="e.g. 15" min="0" step="1"/>
+    </div>
+    <!-- Volume field: for breast pumped, formula, or solid amount -->
+    <div class="form-row" id="fieldVolume">
+      <label id="volumeLabel">Volume (ml)</label>
+      <input type="number" id="feedVolume" placeholder="e.g. 120" min="0" step="5"/>
+    </div>
     <div class="form-row"><label>Time</label><input type="datetime-local" id="feedTime"/></div>
-    <div class="form-row"><label>Notes</label><textarea id="feedNotes" rows="2" placeholder="Optional notes…"></textarea></div>
+    <div class="form-row"><label>Notes (optional)</label><textarea id="feedNotes" rows="2" placeholder="Any notes…"></textarea></div>
     <div class="btn-row"><button class="btn secondary" onclick="closeModal('feedModal')">Cancel</button><button class="btn" onclick="saveFeed()">Save</button></div>
   </div>
 </div>
@@ -675,7 +760,7 @@ function launch(){
   currentAge=profile.ageGroup||'0-4w';
   updateHeaderDate(); loadProfileToSettings(); updateStats();
   renderRecentLog(); renderSleepGuide(currentAge); checkActiveSleep();
-  startAlertLoop(); updateHouseholdDisplay();
+  startAlertLoop(); updateHouseholdDisplay(); syncDateUI(); renderDashboard();
 }
 
 // ── INIT ──────────────────────────────────────────────
@@ -698,6 +783,7 @@ function showPage(name,btn){
   document.getElementById('page-'+name).classList.add('active');
   btn.classList.add('active');
   if(name==='log') renderAllLogs();
+  if(name==='dash') renderDashboard();
 }
 function updateHeaderDate(){
   const n=new Date();
@@ -711,6 +797,36 @@ setInterval(updateHeaderDate,30000);
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 function closeModalOutside(e,id){if(e.target.id===id) closeModal(id);}
 function nowLocal(){const n=new Date();return new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+// Convert any time string (local datetime-local OR ISO UTC) to local YYYY-MM-DD for filtering
+function localDateOf(str){
+  if(!str) return '';
+  // If it already looks like a datetime-local string (no Z, no +), treat as local
+  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str) && !str.endsWith('Z') && !str.includes('+') && str.length<=16){
+    return str.slice(0,10);
+  }
+  // Otherwise parse as JS Date and convert to local date
+  const d=new Date(str);
+  return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+// Store time as a local ISO string with offset so it round-trips correctly
+function localISONow(){
+  const n=new Date();
+  const off=n.getTimezoneOffset();
+  const sign=off<=0?'+':'-';
+  const h=String(Math.floor(Math.abs(off)/60)).padStart(2,'0');
+  const m=String(Math.abs(off)%60).padStart(2,'0');
+  return new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,16)+sign+h+':'+m;
+}
+function datetimeLocalToISO(val){
+  // val is like '2024-01-15T14:30' from input — attach local offset
+  if(!val) return localISONow();
+  const n=new Date();
+  const off=n.getTimezoneOffset();
+  const sign=off<=0?'+':'-';
+  const h=String(Math.floor(Math.abs(off)/60)).padStart(2,'0');
+  const m2=String(Math.abs(off)%60).padStart(2,'0');
+  return val+':00'+sign+h+':'+m2;
+}
 function toLocal(iso){if(!iso)return'';const d=new Date(iso);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 
 // ── UTILITIES ─────────────────────────────────────────
@@ -731,20 +847,52 @@ function fmtTime(iso){return iso?new Date(iso).toLocaleTimeString('en-GB',{hour:
 function fmtDur(min){if(!min||min<=0)return'0m';if(min<60)return min+'m';return Math.floor(min/60)+'h '+(min%60)+'m';}
 
 // ── FEED ──────────────────────────────────────────────
+function onFeedTypeChange(){
+  const t=document.getElementById('feedType').value;
+  const isBreast=t.startsWith('breast');
+  const isBottle=t.startsWith('bottle');
+  const isSolid=t==='solid';
+  document.getElementById('fieldBreastMin').style.display=isBreast?'block':'none';
+  document.getElementById('fieldVolume').style.display=(isBottle||isSolid)?'block':'none';
+  document.getElementById('volumeLabel').textContent=isSolid?'Amount (g or ml)':'Volume (ml)';
+}
 function openFeedModal(editId=null){
   document.getElementById('feedModalTitle').textContent=editId?'✏️ Edit Feed':'🍼 Log Feed';
   document.getElementById('editFeedId').value=editId||'';
+  document.getElementById('feedMinutes').value='';
+  document.getElementById('feedVolume').value='';
+  document.getElementById('feedNotes').value='';
   if(editId){
     const l=logs.find(x=>x.id==editId);
-    if(l){document.getElementById('feedType').value=l.feedType;document.getElementById('feedAmount').value=l.amount||'';document.getElementById('feedTime').value=toLocal(l.time);document.getElementById('feedNotes').value=l.notes||'';}
+    if(l){
+      document.getElementById('feedType').value=l.feedType;
+      document.getElementById('feedMinutes').value=l.minutes||'';
+      document.getElementById('feedVolume').value=l.volume||'';
+      document.getElementById('feedTime').value=toLocal(l.time);
+      document.getElementById('feedNotes').value=l.notes||'';
+    }
   } else {
-    document.getElementById('feedAmount').value='';document.getElementById('feedNotes').value='';document.getElementById('feedTime').value=nowLocal();
+    document.getElementById('feedTime').value=nowLocal();
   }
+  if(!document.getElementById('feedTime').value) document.getElementById('feedTime').value=nowLocal();
+  onFeedTypeChange();
   document.getElementById('feedModal').classList.add('open');
 }
 async function saveFeed(){
   const eid=document.getElementById('editFeedId').value;
-  const entry={id:eid?Number(eid):Date.now(),type:'feed',feedType:document.getElementById('feedType').value,amount:document.getElementById('feedAmount').value,notes:document.getElementById('feedNotes').value,time:document.getElementById('feedTime').value||new Date().toISOString(),loggedBy:userName};
+  const ft=document.getElementById('feedType').value;
+  const mins=document.getElementById('feedMinutes').value;
+  const vol=document.getElementById('feedVolume').value;
+  // Build a human-readable summary for the amount field (for display)
+  let amtSummary='';
+  if(ft.startsWith('breast')&&mins) amtSummary=mins+' min';
+  if(vol) amtSummary=(amtSummary?amtSummary+' · ':'')+vol+'ml';
+  const entry={id:eid?Number(eid):Date.now(),type:'feed',feedType:ft,
+    minutes:mins?Number(mins):null,
+    volume:vol?Number(vol):null,
+    amount:amtSummary,
+    notes:document.getElementById('feedNotes').value,
+    time:datetimeLocalToISO(document.getElementById('feedTime').value),loggedBy:userName};
   if(eid){const i=logs.findIndex(x=>x.id==eid);if(i>-1)logs[i]=entry;await patch(entry);}
   else{logs.unshift(entry);await push(entry);}
   saveLogs();closeModal('feedModal');updateStats();renderRecentLog();startAlertLoop();
@@ -754,7 +902,7 @@ async function saveFeed(){
 // ── SLEEP ─────────────────────────────────────────────
 function toggleSleep(){if(sleepStart)stopSleep();else startSleep();}
 function startSleep(){
-  sleepStart=new Date().toISOString();localStorage.setItem('tb_sleepStart',sleepStart);
+  sleepStart=localISONow();localStorage.setItem('tb_sleepStart',sleepStart);
   document.getElementById('sleepBanner').classList.add('visible');
   document.getElementById('sleepQuickBtn').classList.add('active-glow');
   document.getElementById('sleepBtnLabel').textContent='Awake';
@@ -763,15 +911,13 @@ function startSleep(){
 }
 async function stopSleep(){
   if(!sleepStart)return;
-  const end=new Date().toISOString();
-  const dur=Math.round((new Date(end)-new Date(sleepStart))/60000);
-  const entry={id:Date.now(),type:'sleep',start:sleepStart,end,durationMin:dur,loggedBy:userName};
+  const endISO=localISONow();const dur2=Math.round((new Date(endISO)-new Date(sleepStart))/60000);const entry={id:Date.now(),type:'sleep',start:sleepStart,end:endISO,durationMin:dur2,loggedBy:userName};
   logs.unshift(entry);saveLogs();await push(entry);
   sleepStart=null;localStorage.removeItem('tb_sleepStart');clearInterval(sleepTimerInterval);
   document.getElementById('sleepBanner').classList.remove('visible');
   document.getElementById('sleepQuickBtn').classList.remove('active-glow');
   document.getElementById('sleepBtnLabel').textContent='Sleep';
-  updateStats();renderRecentLog();startAlertLoop();showToast('☀️ Sleep: '+fmtDur(dur));
+  updateStats();renderRecentLog();startAlertLoop();showToast('☀️ Sleep: '+fmtDur(dur2));
 }
 function startSleepTimer(){
   clearInterval(sleepTimerInterval);
@@ -798,8 +944,8 @@ function openSleepEdit(editId){
 }
 async function saveSleepEdit(){
   const eid=Number(document.getElementById('editSleepId').value);
-  const start=document.getElementById('sleepEditStart').value;
-  const end=document.getElementById('sleepEditEnd').value;
+  const start=datetimeLocalToISO(document.getElementById('sleepEditStart').value);
+  const end=datetimeLocalToISO(document.getElementById('sleepEditEnd').value);
   const dur=end?Math.round((new Date(end)-new Date(start))/60000):0;
   const i=logs.findIndex(x=>x.id==eid);
   if(i>-1){logs[i]={...logs[i],start,end,durationMin:dur};await patch(logs[i]);}
@@ -812,11 +958,12 @@ function openDiaperModal(editId=null){
   document.getElementById('editDiaperId').value=editId||'';
   if(editId){const l=logs.find(x=>x.id==editId);if(l){document.getElementById('diaperType').value=l.diaperType;document.getElementById('diaperNote').value=l.note||'';document.getElementById('diaperTime').value=toLocal(l.time);}}
   else{document.getElementById('diaperNote').value='';document.getElementById('diaperTime').value=nowLocal();}
+  if(!document.getElementById('diaperTime').value) document.getElementById('diaperTime').value=nowLocal();
   document.getElementById('diaperModal').classList.add('open');
 }
 async function saveDiaper(){
   const eid=document.getElementById('editDiaperId').value;
-  const entry={id:eid?Number(eid):Date.now(),type:'diaper',diaperType:document.getElementById('diaperType').value,note:document.getElementById('diaperNote').value,time:document.getElementById('diaperTime').value||new Date().toISOString(),loggedBy:userName};
+  const entry={id:eid?Number(eid):Date.now(),type:'diaper',diaperType:document.getElementById('diaperType').value,note:document.getElementById('diaperNote').value,time:datetimeLocalToISO(document.getElementById('diaperTime').value),loggedBy:userName};
   if(eid){const i=logs.findIndex(x=>x.id==eid);if(i>-1)logs[i]=entry;await patch(entry);}
   else{logs.unshift(entry);await push(entry);}
   saveLogs();closeModal('diaperModal');updateStats();renderRecentLog();showToast(eid?'✏️ Diaper updated':'💩 Diaper logged!');
@@ -839,10 +986,43 @@ async function saveGrowth(){
 }
 
 // ── DELETE ────────────────────────────────────────────
+// Inline confirmation to avoid confirm() blocking issues in PWA
+let pendingDeleteId = null;
+function confirmDelete(btn){
+  const id = btn.getAttribute('data-delid');
+  // If already pending this same id, execute
+  if(pendingDeleteId===id){
+    executeDelete(id);
+    return;
+  }
+  // First tap: change button to confirm state
+  pendingDeleteId=id;
+  btn.textContent='✓';
+  btn.style.color='var(--danger)';
+  btn.title='Tap again to confirm';
+  // Auto-cancel after 3s
+  setTimeout(()=>{
+    if(pendingDeleteId===id){
+      pendingDeleteId=null;
+      btn.textContent='🗑';
+      btn.style.color='';
+      btn.title='Delete';
+    }
+  },3000);
+}
+async function executeDelete(id){
+  pendingDeleteId=null;
+  logs=logs.filter(l=>String(l.id)!==String(id));
+  saveLogs();
+  await del(id);
+  updateStats();renderRecentLog();renderAllLogs();renderDashboard();
+  showToast('🗑 Deleted');
+}
 async function deleteLog(id){
-  if(!confirm('Delete this entry?'))return;
-  logs=logs.filter(l=>l.id!=id);saveLogs();await del(id);
-  updateStats();renderRecentLog();renderAllLogs();showToast('Deleted');
+  logs=logs.filter(l=>String(l.id)!==String(id));
+  saveLogs();await del(id);
+  updateStats();renderRecentLog();renderAllLogs();renderDashboard();
+  showToast('🗑 Deleted');
 }
 
 // ── ALERT SYSTEM ──────────────────────────────────────
@@ -894,10 +1074,48 @@ function checkAlerts(){
   }
 }
 
+// ── DATE NAVIGATION ──────────────────────────────────
+// Always use local calendar date, not UTC
+function todayLocal(){
+  const n=new Date();
+  return new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+let selectedDate = todayLocal();
+
+function shiftDay(delta){
+  const d=new Date(selectedDate+'T12:00:00');
+  d.setDate(d.getDate()+delta);
+  const nd=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const today=todayLocal();
+  if(nd>today) return; // can't go future
+  selectedDate=nd;
+  syncDateUI();
+  updateStats();
+  renderRecentLog();
+  renderAllLogs();
+}
+function pickDate(val){
+  const today=todayLocal();
+  if(val>today) return;
+  selectedDate=val;
+  syncDateUI();
+  updateStats();
+  renderRecentLog();
+  renderAllLogs();
+}
+function syncDateUI(){
+  const today=todayLocal();
+  const isToday=selectedDate===today;
+  const label=isToday?'Today':new Date(selectedDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  ['homeDateLabel','logDateLabel'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=label;});
+  ['homeDatePicker','logDatePicker'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=selectedDate;});
+  ['homeDateNext','logDateNext'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.opacity=isToday?'0.3':'1';});
+}
+
 // ── STATS ─────────────────────────────────────────────
 function updateStats(){
-  const today=new Date().toISOString().slice(0,10);
-  const tl=logs.filter(l=>(l.time||l.start||l.date||'').slice(0,10)===today);
+  const day=selectedDate;
+  const tl=logs.filter(l=>localDateOf(l.time||l.start||l.date||'')===day);
   const feeds=tl.filter(l=>l.type==='feed');
   const sleeps=tl.filter(l=>l.type==='sleep');
   const diapers=tl.filter(l=>l.type==='diaper');
@@ -905,7 +1123,7 @@ function updateStats(){
   document.getElementById('statFeeds').textContent=feeds.length;
   document.getElementById('statSleep').textContent=totalSleepMin>0?fmtDur(totalSleepMin):'0h';
   document.getElementById('statDiapers').textContent=diapers.length;
-  const ls=sleeps[0];
+  const ls=sleeps.sort((a,b)=>new Date(b.end||b.start)-new Date(a.end||a.start))[0];
   document.getElementById('statAwake').textContent=ls?.end?fmtTime(ls.end):'—';
   const lf=logs.find(l=>l.type==='feed');
   const lsl=logs.find(l=>l.type==='sleep');
@@ -924,7 +1142,14 @@ function logTitle(l){
   if(l.type==='growth')return'Growth check';return'Entry';
 }
 function logDetail(l){
-  if(l.type==='feed')return[l.amount,l.notes].filter(Boolean).join(' · ');
+  if(l.type==='feed'){
+    const parts=[];
+    if(l.minutes) parts.push(l.minutes+' min');
+    if(l.volume) parts.push(l.volume+'ml');
+    if(!l.minutes&&!l.volume&&l.amount) parts.push(l.amount); // legacy
+    if(l.notes) parts.push(l.notes);
+    return parts.join(' · ');
+  }
   if(l.type==='sleep')return fmtTime(l.start)+' → '+(l.end?fmtTime(l.end):'ongoing');
   if(l.type==='diaper')return l.note||'';
   if(l.type==='growth')return[l.weight&&l.weight+'kg',l.height&&l.height+'cm',l.head&&'HC:'+l.head+'cm'].filter(Boolean).join(' · ');
@@ -947,22 +1172,290 @@ function logHTML(l,showDelete=false){
     <div class="log-time">${timeAgo(l.time||l.start||l.date)}</div>
     <div class="log-actions">
       <button class="log-action-btn" onclick="${editFn(l)}" title="Edit">✏️</button>
-      ${showDelete?`<button class="log-action-btn" onclick="deleteLog(${l.id})" title="Delete">🗑</button>`:''}
+      ${showDelete?`<button class="log-action-btn" data-delid="${l.id}" onclick="confirmDelete(this)" title="Delete">🗑</button>`:''}
     </div>
   </div>`;
 }
 function renderRecentLog(){
   const el=document.getElementById('recentLog');
-  const r=logs.slice(0,8);
-  el.innerHTML=r.length?r.map(l=>logHTML(l,false)).join(''):'<div class="empty-state"><div class="empty-icon">🌸</div><p>No logs yet.<br>Tap above to start!</p></div>';
+  const r=logs.filter(l=>localDateOf(l.time||l.start||l.date||'')===selectedDate).slice(0,8);
+  el.innerHTML=r.length?r.map(l=>logHTML(l,false)).join(''):'<div class="empty-state"><div class="empty-icon">🌸</div><p>No entries for this day.</p></div>';
 }
+function renderDailySummary(){
+  const el=document.getElementById('dailySummary');
+  if(!el) return;
+  const dl=logs.filter(l=>localDateOf(l.time||l.start||l.date||'')===selectedDate);
+  if(!dl.length){el.innerHTML='';return;}
+
+  const feeds=dl.filter(l=>l.type==='feed');
+  const sleeps=dl.filter(l=>l.type==='sleep');
+  const diapers=dl.filter(l=>l.type==='diaper');
+  const totalSleepMin=sleeps.reduce((s,l)=>s+(l.durationMin||0),0);
+  const totalBreastMin=feeds.filter(l=>l.feedType&&l.feedType.startsWith('breast')).reduce((s,l)=>s+getFeedMinutes(l),0);
+  const totalFormulaMl=feeds.filter(l=>l.feedType==='bottle-formula').reduce((s,l)=>s+getFeedVolume(l),0);
+  const totalBMilkMl=feeds.filter(l=>l.feedType==='bottle-breast').reduce((s,l)=>s+getFeedVolume(l),0);
+  const dirtyDiapers=diapers.filter(l=>l.diaperType==='dirty'||l.diaperType==='both').length;
+  const wetDiapers=diapers.filter(l=>l.diaperType==='wet'||l.diaperType==='both').length;
+
+  // Longest single sleep
+  const longestSleep=sleeps.length?Math.max(...sleeps.map(l=>l.durationMin||0)):0;
+
+  // First and last feed time
+  const feedTimes=feeds.map(l=>l.time).filter(Boolean).sort();
+  const firstFeed=feedTimes.length?fmtTime(feedTimes[0]):'—';
+  const lastFeed=feedTimes.length?fmtTime(feedTimes[feedTimes.length-1]):'—';
+
+  el.innerHTML=`
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">Day Summary</div>
+    <div class="stats-grid" style="margin-bottom:12px">
+      <div class="stat-box"><div class="stat-val">${feeds.length}</div><div class="stat-label">🍼 Feeds</div></div>
+      <div class="stat-box"><div class="stat-val">${fmtDur(totalSleepMin)}</div><div class="stat-label">🌙 Total sleep</div></div>
+      <div class="stat-box"><div class="stat-val">${diapers.length}</div><div class="stat-label">💩 Changes</div></div>
+      <div class="stat-box"><div class="stat-val">${longestSleep?fmtDur(longestSleep):'—'}</div><div class="stat-label">😴 Longest nap</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px">
+      ${totalBreastMin?`<div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">🤱 Breast time</span><span style="font-weight:600">${totalBreastMin} min</span></div>`:''}
+      ${totalBMilkMl?`<div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">🍼 Breast milk (bottle)</span><span style="font-weight:600">${totalBMilkMl} ml</span></div>`:''}
+      ${totalFormulaMl?`<div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">🧪 Formula</span><span style="font-weight:600">${totalFormulaMl} ml</span></div>`:''}
+      ${wetDiapers||dirtyDiapers?`<div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">💩 Wet / Dirty</span><span style="font-weight:600">${wetDiapers} wet · ${dirtyDiapers} dirty</span></div>`:''}
+      ${feedTimes.length>1?`<div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">⏱ First → Last feed</span><span style="font-weight:600">${firstFeed} → ${lastFeed}</span></div>`:''}
+    </div>
+  </div>`;
+}
+
 function renderAllLogs(){
+  renderDailySummary();
   const f=document.getElementById('filterType').value;
-  const fl=f==='all'?logs:logs.filter(l=>l.type===f);
+  let fl=logs.filter(l=>localDateOf(l.time||l.start||l.date||'')===selectedDate);
+  if(f!=='all') fl=fl.filter(l=>l.type===f);
   document.getElementById('totalCount').textContent=fl.length+' entries';
   document.getElementById('allLogs').innerHTML=fl.length
     ?fl.map(l=>`<div class="card" style="padding:12px 14px">${logHTML(l,true)}<div style="font-size:10px;color:var(--muted);margin-top:6px;padding-left:46px">${new Date(l.time||l.start||l.date).toLocaleString('en-GB')}</div></div>`).join('')
-    :'<div class="empty-state"><div class="empty-icon">📭</div><p>No entries found.</p></div>';
+    :'<div class="empty-state"><div class="empty-icon">📭</div><p>No entries for this day.</p></div>';
+}
+
+
+// ── DASHBOARD ─────────────────────────────────────────
+let dashDays = 7;
+
+let dashFromDate=null, dashToDate=null;
+
+function setDashPreset(days, el){
+  dashDays=days; dashFromDate=null; dashToDate=null;
+  document.querySelectorAll('#dashRange7,#dashRange14,#dashRange30,#dashRangeCustom').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('dashCustomRange').style.display='none';
+  renderDashboard();
+}
+// keep old name for compat
+function setDashRange(days,el){ setDashPreset(days,el); }
+
+function toggleDashCustom(){
+  const panel=document.getElementById('dashCustomRange');
+  const btn=document.getElementById('dashRangeCustom');
+  const isOpen=panel.style.display==='block';
+  panel.style.display=isOpen?'none':'block';
+  if(!isOpen){
+    // Set sensible defaults: last 7 days
+    const to=todayLocal();
+    const from=new Date(new Date()-6*86400000);
+    const fromStr=new Date(from-from.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    document.getElementById('dashFrom').value=fromStr;
+    document.getElementById('dashTo').value=to;
+    document.querySelectorAll('#dashRange7,#dashRange14,#dashRange30,#dashRangeCustom').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    applyCustomRange();
+  }
+}
+
+function applyCustomRange(){
+  const from=document.getElementById('dashFrom').value;
+  const to=document.getElementById('dashTo').value;
+  if(!from||!to||from>to) return;
+  dashFromDate=from; dashToDate=to;
+  renderDashboard();
+}
+
+function getDayRange(days){
+  if(dashFromDate&&dashToDate){
+    // Custom range
+    const result=[];
+    const cur=new Date(dashFromDate+'T12:00:00');
+    const end=new Date(dashToDate+'T12:00:00');
+    while(cur<=end){
+      result.push(new Date(cur-cur.getTimezoneOffset()*60000).toISOString().slice(0,10));
+      cur.setDate(cur.getDate()+1);
+    }
+    return result;
+  }
+  const result=[];
+  for(let i=days-1;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    result.push(new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10));
+  }
+  return result;
+}
+
+function parseMl(str){
+  if(!str) return 0;
+  const m=String(str).match(/(\d+\.?\d*)/);
+  return m?parseFloat(m[1]):0;
+}
+function getFeedVolume(l){
+  // Use structured volume field if available, else try to parse legacy amount
+  if(l.volume!=null&&l.volume!='') return Number(l.volume)||0;
+  return parseMl(l.amount);
+}
+function getFeedMinutes(l){
+  if(l.minutes!=null&&l.minutes!='') return Number(l.minutes)||0;
+  return 0;
+}
+
+function renderDashboard(){
+  const effectiveDays=dashFromDate&&dashToDate?Math.ceil((new Date(dashToDate)-new Date(dashFromDate))/86400000)+1:dashDays;
+  const days=getDayRange(effectiveDays);
+  const dayLogs=d=>logs.filter(l=>localDateOf(l.time||l.start||l.date||'')===d);
+
+  // ── Sleep insights
+  const sleepPerDay=days.map(d=>({
+    d,
+    min:dayLogs(d).filter(l=>l.type==='sleep').reduce((s,l)=>s+(l.durationMin||0),0)
+  }));
+  const daysWithSleep=sleepPerDay.filter(x=>x.min>0);
+  const avgSleepMin=daysWithSleep.length?Math.round(daysWithSleep.reduce((s,x)=>s+x.min,0)/daysWithSleep.length):0;
+  const maxSleepMin=Math.max(...sleepPerDay.map(x=>x.min),1);
+
+  // ── Feed insights
+  const feedPerDay=days.map(d=>{
+    const feeds=dayLogs(d).filter(l=>l.type==='feed');
+    const breast=feeds.filter(l=>l.feedType&&l.feedType.startsWith('breast'));
+    const formula=feeds.filter(l=>l.feedType==='bottle-formula');
+    const bMilk=feeds.filter(l=>l.feedType==='bottle-breast');
+    const breastMin=breast.reduce((s,l)=>s+getFeedMinutes(l),0);
+    const formulaMl=formula.reduce((s,l)=>s+getFeedVolume(l),0);
+    const bMilkMl=bMilk.reduce((s,l)=>s+getFeedVolume(l),0);
+    return{d,count:feeds.length,breastMin,formulaMl,bMilkMl,totalMl:formulaMl+bMilkMl};
+  });
+  const daysWithFeed=feedPerDay.filter(x=>x.count>0);
+  const avgFeeds=daysWithFeed.length?Math.round(daysWithFeed.reduce((s,x)=>s+x.count,0)/daysWithFeed.length):0;
+  const totalBreastMin=feedPerDay.reduce((s,x)=>s+x.breastMin,0);
+  const avgBreastMin=daysWithFeed.length?Math.round(totalBreastMin/daysWithFeed.length):0;
+  const totalFormulaMl=feedPerDay.reduce((s,x)=>s+x.formulaMl,0);
+  const totalBMilkMl=feedPerDay.reduce((s,x)=>s+x.bMilkMl,0);
+  const maxFeedMl=Math.max(...feedPerDay.map(x=>x.totalMl),1);
+
+  // ── Diaper insights
+  const diaperPerDay=days.map(d=>{
+    const dl=dayLogs(d).filter(l=>l.type==='diaper');
+    return{d,total:dl.length,wet:dl.filter(l=>l.diaperType==='wet').length,dirty:dl.filter(l=>l.diaperType==='dirty'||l.diaperType==='both').length};
+  });
+  const daysWithDiaper=diaperPerDay.filter(x=>x.total>0);
+  const avgDiapers=daysWithDiaper.length?Math.round(daysWithDiaper.reduce((s,x)=>s+x.total,0)/daysWithDiaper.length):0;
+  const totalDirty=diaperPerDay.reduce((s,x)=>s+x.dirty,0);
+  const maxDiapers=Math.max(...diaperPerDay.map(x=>x.total),1);
+
+  // ── Render
+  const shortDay=iso=>new Date(iso+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short'}).slice(0,2);
+
+  document.getElementById('dashContent').innerHTML=`
+    <div class="section-divider">😴 Sleep</div>
+    <div class="insight-row">
+      <div class="insight-box">
+        <div class="insight-val">${fmtDur(avgSleepMin)}</div>
+        <div class="insight-label">Avg daily sleep</div>
+      </div>
+      <div class="insight-box">
+        <div class="insight-val">${fmtDur(daysWithSleep.length?Math.max(...daysWithSleep.map(x=>x.min)):0)}</div>
+        <div class="insight-label">Best day</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sleep per day (hrs)</div>
+      <div class="trend-row">
+        ${sleepPerDay.map(x=>`
+          <div class="trend-day">
+            <div class="trend-day-label">${shortDay(x.d)}</div>
+            <div class="trend-bar-wrap">
+              <div class="trend-bar" style="height:${Math.round((x.min/maxSleepMin)*46)+4}px;background:var(--accent);opacity:${x.min>0?1:0.2}"></div>
+            </div>
+            <div class="trend-day-val">${x.min>0?Math.round(x.min/60*10)/10+'h':''}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="section-divider">🍼 Feeding</div>
+    <div class="insight-row">
+      <div class="insight-box">
+        <div class="insight-val">${avgFeeds}</div>
+        <div class="insight-label">Avg feeds/day</div>
+      </div>
+      <div class="insight-box">
+        <div class="insight-val">${Math.round((totalBMilkMl+totalFormulaMl)/effectiveDays)}ml</div>
+        <div class="insight-label">Avg bottle/day</div>
+      </div>
+    </div>
+    <div class="insight-row">
+      <div class="insight-box">
+        <div class="insight-val">${avgBreastMin}m</div>
+        <div class="insight-label">Avg breast time/day</div>
+      </div>
+      <div class="insight-box">
+        <div class="insight-val">${totalBreastMin}m</div>
+        <div class="insight-label">Total breast (${days.length}d)</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Bottle feeding breakdown (${days.length}d total)</div>
+      ${[
+        {label:'🍼 Breast milk',ml:totalBMilkMl,color:'var(--accent)'},
+        {label:'🧪 Formula',ml:totalFormulaMl,color:'var(--accent4)'},
+      ].map(r=>`
+        <div class="bar-row">
+          <div class="bar-row-label">${r.label}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((r.ml/(totalBMilkMl+totalFormulaMl||1))*100)}%;background:${r.color}"></div></div>
+          <div class="bar-val">${r.ml>0?Math.round(r.ml)+'ml':'—'}</div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title">Daily milk intake (ml)</div>
+      <div class="trend-row">
+        ${feedPerDay.map(x=>`
+          <div class="trend-day">
+            <div class="trend-day-label">${shortDay(x.d)}</div>
+            <div class="trend-bar-wrap">
+              <div class="trend-bar" style="height:${Math.round((x.totalMl/maxFeedMl)*46)+4}px;background:var(--accent2);opacity:${x.totalMl>0?1:0.2}"></div>
+            </div>
+            <div class="trend-day-val">${x.totalMl>0?Math.round(x.totalMl)+'':''}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="section-divider">💩 Diapers</div>
+    <div class="insight-row">
+      <div class="insight-box">
+        <div class="insight-val">${avgDiapers}</div>
+        <div class="insight-label">Avg changes/day</div>
+      </div>
+      <div class="insight-box">
+        <div class="insight-val">${totalDirty}</div>
+        <div class="insight-label">Poo in ${dashDays}d</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Diaper changes per day</div>
+      <div class="trend-row">
+        ${diaperPerDay.map(x=>`
+          <div class="trend-day">
+            <div class="trend-day-label">${shortDay(x.d)}</div>
+            <div class="trend-bar-wrap">
+              <div class="trend-bar" style="height:${Math.round((x.total/maxDiapers)*46)+4}px;background:var(--accent4);opacity:${x.total>0?1:0.2}"></div>
+            </div>
+            <div class="trend-day-val">${x.total>0?x.total:''}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
 }
 
 // ── SLEEP GUIDE ───────────────────────────────────────
