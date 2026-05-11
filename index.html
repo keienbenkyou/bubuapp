@@ -242,7 +242,7 @@
     <div class="quick-grid">
       <button class="quick-btn feed" onclick="openFeedModal()"><span class="qicon">🍼</span><span class="qlabel">Feed</span><span class="qsub" id="lastFeedTime">—</span></button>
       <button class="quick-btn sleep" id="sleepQuickBtn" onclick="toggleSleep()"><span class="qicon">🌙</span><span class="qlabel" id="sleepBtnLabel">Sleep</span><span class="qsub" id="lastSleepTime">—</span></button>
-      <button class="quick-btn diaper" onclick="openDiaperModal()"><span class="qicon">🩺</span><span class="qlabel">Diaper</span><span class="qsub" id="lastDiaperTime">—</span></button>
+      <button class="quick-btn diaper" onclick="openDiaperModal()"><span class="qicon">💩</span><span class="qlabel">Diaper</span><span class="qsub" id="lastDiaperTime">—</span></button>
       <button class="quick-btn growth" onclick="openGrowthModal()"><span class="qicon">📏</span><span class="qlabel">Growth</span><span class="qsub">Log weight</span></button>
     </div>
 
@@ -251,7 +251,7 @@
       <div class="stats-grid">
         <div class="stat-box"><div class="stat-val" id="statFeeds">0</div><div class="stat-label">🍼 Feeds</div></div>
         <div class="stat-box"><div class="stat-val" id="statSleep">0h</div><div class="stat-label">🌙 Sleep</div></div>
-        <div class="stat-box"><div class="stat-val" id="statDiapers">0</div><div class="stat-label">🩺 Diapers</div></div>
+        <div class="stat-box"><div class="stat-val" id="statDiapers">0</div><div class="stat-label">💩 Diapers</div></div>
         <div class="stat-box"><div class="stat-val" id="statAwake">—</div><div class="stat-label">☀️ Awake since</div></div>
       </div>
     </div>
@@ -274,7 +274,7 @@
         <option value="all">All activities</option>
         <option value="feed">🍼 Feeds</option>
         <option value="sleep">🌙 Sleep</option>
-        <option value="diaper">🩺 Diapers</option>
+        <option value="diaper">💩 Diapers</option>
         <option value="growth">📏 Growth</option>
       </select>
     </div>
@@ -371,7 +371,7 @@
 <div class="modal-overlay" id="diaperModal" onclick="closeModalOutside(event,'diaperModal')">
   <div class="modal">
     <div class="modal-handle"></div>
-    <div class="modal-title" id="diaperModalTitle">🩺 Log Diaper</div>
+    <div class="modal-title" id="diaperModalTitle">💩 Log Diaper</div>
     <input type="hidden" id="editDiaperId"/>
     <div class="form-row"><label>Type</label>
       <select id="diaperType"><option value="wet">Wet</option><option value="dirty">Dirty (poo)</option><option value="both">Both</option><option value="dry">Dry</option></select>
@@ -727,7 +727,7 @@ async function saveSleepEdit(){
 
 // ── DIAPER ────────────────────────────────────────────
 function openDiaperModal(editId=null){
-  document.getElementById('diaperModalTitle').textContent=editId?'✏️ Edit Diaper':'🩺 Log Diaper';
+  document.getElementById('diaperModalTitle').textContent=editId?'✏️ Edit Diaper':'💩 Log Diaper';
   document.getElementById('editDiaperId').value=editId||'';
   if(editId){const l=logs.find(x=>x.id==editId);if(l){document.getElementById('diaperType').value=l.diaperType;document.getElementById('diaperNote').value=l.note||'';document.getElementById('diaperTime').value=toLocal(l.time);}}
   else{document.getElementById('diaperNote').value='';document.getElementById('diaperTime').value=nowLocal();}
@@ -738,7 +738,7 @@ async function saveDiaper(){
   const entry={id:eid?Number(eid):Date.now(),type:'diaper',diaperType:document.getElementById('diaperType').value,note:document.getElementById('diaperNote').value,time:document.getElementById('diaperTime').value||new Date().toISOString(),loggedBy:userName};
   if(eid){const i=logs.findIndex(x=>x.id==eid);if(i>-1)logs[i]=entry;await patch(entry);}
   else{logs.unshift(entry);await push(entry);}
-  saveLogs();closeModal('diaperModal');updateStats();renderRecentLog();showToast(eid?'✏️ Diaper updated':'🩺 Diaper logged!');
+  saveLogs();closeModal('diaperModal');updateStats();renderRecentLog();showToast(eid?'✏️ Diaper updated':'💩 Diaper logged!');
 }
 
 // ── GROWTH ────────────────────────────────────────────
@@ -835,7 +835,7 @@ function updateStats(){
 }
 
 // ── RENDER LOGS ───────────────────────────────────────
-function logIcon(l){return{feed:'🍼',sleep:'🌙',diaper:'🩺',growth:'📏'}[l.type]||'📌';}
+function logIcon(l){return{feed:'🍼',sleep:'🌙',diaper:'💩',growth:'📏'}[l.type]||'📌';}
 function logTitle(l){
   if(l.type==='feed')return l.feedType.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
   if(l.type==='sleep')return'Sleep — '+fmtDur(l.durationMin||0);
